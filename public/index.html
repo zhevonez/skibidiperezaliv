@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WSFLP — Music Archive</title>
+  <meta name="description" content="Архив перезаливов WSFLP на площадках Яндекс Музыка и Spotify.">
+  <meta property="og:title" content="WSFLP — Music Archive">
+  <meta property="og:description" content="Все релизы и треки на Яндекс Музыке и Spotify в одном месте.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f0f11'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' fill='%23e59a24' font-family='Arial,sans-serif' font-weight='700' font-size='34'%3EW%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("wsflp_theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="logo" id="logoMeow" type="button" aria-label="WSFLP — мяу">WSFLP<span>.</span></button>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a class="nav-link active" href="/" aria-current="page">Каталог</a>
+        <a class="nav-link" href="/gallery/">Котогалерея</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-action-btn" href="/telegram/">ТГК</a>
+        <a class="header-action-btn" href="/donate/">Донаты</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <audio id="meowSound" preload="none">
+      <source src="/sounds/meow.mp3" type="audio/mpeg">
+      <source src="/sounds/meow.wav" type="audio/wav">
+    </audio>
+  </header>
+
+  <main class="container">
+    <section class="hero-section">
+      <a class="back-link" id="backToCatalog" href="/" hidden>← Все исполнители</a>
+
+      <div class="hero-split" id="heroSplit">
+        <div class="hero-left">
+          <div class="eyebrow" id="heroTag">МУЗЫКАЛЬНЫЙ АРХИВ</div>
+          <h1 class="hero-title" id="heroTitle">Коллекция<br><span>перезаливов.</span></h1>
+          <div class="hero-stats" id="heroStats" aria-label="Статистика архива">
+            <span><strong id="artistCount">0</strong> артистов</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span><strong id="projectCount">0</strong> релизов</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span><strong id="songCount">0</strong> треков</span>
+          </div>
+          <div class="hero-cta-row">
+            <button class="btn-primary" id="randomTrackBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+              <span>Случайный трек</span>
+            </button>
+            <a class="btn-secondary" href="/gallery/">Котогалерея</a>
+          </div>
+        </div>
+
+        <aside class="welcome-card" id="welcomeBlock" aria-label="Приветствие">
+          <h2>Здаров, <a class="secret-link" href="/sixseven/" tabindex="-1">Вась</a>! 👋</h2>
+          <p class="welcome-copy">
+            Ты попал на сайт, где собраны мои (и не только мои) перезаливы на площадках Яндекс Музыка и Spotify.
+          </p>
+          <p class="welcome-note">
+            <strong>ВАЖНО!</strong> Я со своего дела не имею и не собираюсь иметь никакой финансовой выгоды.
+            Занимаюсь этим исключительно для удобства фанатов исполнителей, чьи треки я выкладываю.
+            В какой-то мере это даже некий пиар.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <div class="notice-banner" id="artistNotFound" hidden role="status">
+      <span id="artistNotFoundText">Исполнитель по этой ссылке не найден.</span>
+      <a href="/" id="notFoundBack">Показать всех исполнителей</a>
+    </div>
+
+    <section class="artists-section" aria-labelledby="artistsHeading">
+      <div class="section-header">
+        <span class="section-label" id="artistsHeading">ИСПОЛНИТЕЛИ</span>
+        <span class="section-meta" id="artistsMeta"></span>
+      </div>
+      <div class="artists-rail-wrap">
+        <div class="artists-rail" id="artistsList"></div>
+      </div>
+    </section>
+
+    <section aria-label="Каталог музыки">
+      <div class="controls-bar">
+        <div class="tabs-row">
+          <div class="view-tabs" role="tablist" aria-label="Режим просмотра">
+            <button class="view-tab active" type="button" role="tab" data-view="releases" aria-selected="true">
+              <span>Релизы</span>
+              <span class="tab-count" id="tabCountReleases">0</span>
+            </button>
+            <button class="view-tab" type="button" role="tab" data-view="tracks" aria-selected="false">
+              <span>Треки</span>
+              <span class="tab-count" id="tabCountTracks">0</span>
+            </button>
+            <button class="view-tab" type="button" role="tab" data-view="favorites" aria-selected="false">
+              <span>Избранное</span>
+              <span class="tab-count" id="tabCountFavorites">0</span>
+            </button>
+          </div>
+
+          <div class="tabs-meta-group">
+            <button class="text-action-btn" id="clearFavoritesBtn" type="button" hidden>Очистить избранное</button>
+            <span class="section-meta" id="resultsMeta"></span>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              class="search-input"
+              type="search"
+              id="searchInput"
+              placeholder="Поиск по треку, релизу или артисту..."
+              aria-label="Поиск по треку, релизу или артисту"
+              autocomplete="off"
+            >
+            <button class="search-clear" id="searchClear" type="button" aria-label="Очистить поиск" hidden>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="platform-filter" role="group" aria-label="Фильтр по площадкам">
+            <button class="filter-btn active" type="button" data-platform="all" aria-pressed="true">Все</button>
+            <button class="filter-btn" type="button" data-platform="yandex" aria-pressed="false">Яндекс</button>
+            <button class="filter-btn" type="button" data-platform="spotify" aria-pressed="false">Spotify</button>
+          </div>
+
+          <div class="sort-wrap">
+            <select class="sort-select" id="sortSelect" aria-label="Сортировка">
+              <option value="default">По умолчанию</option>
+              <option value="az">А–Я</option>
+              <option value="za">Я–А</option>
+              <option value="tracks">Больше треков</option>
+            </select>
+            <svg class="sort-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div id="catalogOutput" aria-live="polite">
+        <div class="releases-grid is-delayed-skeleton">
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+          <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Release Detail Modal -->
+  <div class="modal-backdrop" id="releaseModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+      <button class="modal-close" id="modalClose" type="button" aria-label="Закрыть окно">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="modal-aside">
+        <div class="cover-box" id="modalCoverBox"></div>
+        <div class="modal-aside-info">
+          <h3 class="modal-release-title" id="modalTitle"></h3>
+          <a class="modal-artist-link" id="modalArtistLink" href="/"></a>
+          <div class="modal-meta" id="modalMeta"></div>
+        </div>
+
+        <div class="modal-aside-actions">
+          <button class="modal-icon-btn" id="modalCopyBtn" type="button" title="Скопировать ссылку на артиста">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+            </svg>
+            <span>Ссылка</span>
+          </button>
+        </div>
+
+        <div class="modal-nav-row" id="modalNavRow">
+          <button class="modal-icon-btn is-square" id="modalPrevRelease" type="button" aria-label="Предыдущий релиз" title="Предыдущий релиз (←)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button class="modal-icon-btn is-square" id="modalNextRelease" type="button" aria-label="Следующий релиз" title="Следующий релиз (→)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <span class="modal-meta" id="modalNavCounter"></span>
+        </div>
+      </div>
+
+      <div class="modal-content">
+        <div class="modal-tracks-heading" id="modalTracksHeading">ТРЕКЛИСТ</div>
+        <div class="modal-track-list" id="modalTrackList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Random Track Spotlight Modal -->
+  <div class="modal-backdrop" id="randomModal" role="dialog" aria-modal="true" aria-labelledby="randomTrackTitle" aria-hidden="true">
+    <div class="modal-dialog is-spotlight" id="randomDialog" role="document">
+      <button class="modal-close" id="randomClose" type="button" aria-label="Закрыть окно">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <div class="eyebrow is-compact">СЛУЧАЙНЫЙ ТРЕК</div>
+
+      <div class="spotlight-cover-wrap">
+        <div class="cover-box" id="randomCoverBox"></div>
+      </div>
+
+      <div>
+        <h3 class="modal-release-title" id="randomTrackTitle"></h3>
+        <div class="spotlight-meta">
+          <a class="modal-artist-link" id="randomArtistLink" href="/"></a>
+          <span class="meta-sep" aria-hidden="true">·</span>
+          <button class="spotlight-release-btn" id="randomReleaseBtn" type="button"></button>
+        </div>
+      </div>
+
+      <div class="spotlight-links" id="randomLinks"></div>
+
+      <div class="spotlight-actions">
+        <button class="btn-primary" id="rerollBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 3 21 3 21 8"></polyline>
+            <line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline>
+            <line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Ещё один</span>
+        </button>
+        <button class="btn-secondary" id="randomFavBtn" type="button"></button>
+        <button class="modal-icon-btn is-square" id="randomCopyBtn" type="button" aria-label="Скопировать ссылку на трек" title="Скопировать ссылку">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <footer class="site-footer">WSFLP © 2026 — MUSIC ARCHIVE</footer>
+
+  <script src="/assets/theme.js?v=5" defer></script>
+  <script src="/assets/catalog.js?v=5" defer></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>67</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f0f11">
+  <style>
+    @view-transition { navigation: auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: #0f0f11;
+      overflow: hidden;
+    }
+    body {
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    img {
+      display: block;
+      max-width: min(92vw, 900px);
+      max-height: 92vh;
+      object-fit: contain;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <img id="catImg" src="/cat.webp" alt="cat" decoding="async" fetchpriority="high">
+  <script>
+    (function () {
+      var img = document.getElementById("catImg");
+      var show = function () { img.classList.add("is-loaded"); };
+      if (img.complete) show();
+      else {
+        img.addEventListener("load", show, { once: true });
+        img.addEventListener("error", show, { once: true });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") window.location.href = "/";
+      });
+    })();
+  </script>
+</body>
+</html>

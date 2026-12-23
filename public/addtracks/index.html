@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Редактор каталога — WSFLP</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f0f11'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' fill='%23e59a24' font-family='Arial,sans-serif' font-weight='700' font-size='34'%3EW%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("wsflp_theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
+  <link rel="stylesheet" href="/assets/admin.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="/" aria-label="WSFLP — на главную">WSFLP<span>.</span></a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Каталог</a>
+        <a class="nav-link" href="/gallery/">Котогалерея</a>
+        <a class="nav-link active" href="/addtracks/" aria-current="page">Редактор</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-action-btn" href="/telegram/">ТГК</a>
+        <a class="header-action-btn" href="/donate/">Донаты</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему" title="Переключить тему">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <!-- Auth Gate -->
+    <section class="admin-auth-wrap" id="authGate" hidden>
+      <div class="admin-auth-card">
+        <h1 class="admin-auth-title" id="authTitle">Вход в редактор</h1>
+        <p class="admin-auth-desc" id="authDesc">Введи пароль для редактирования карточек, треков и обложек.</p>
+
+        <form class="admin-auth-form" id="authForm">
+          <div class="adm-field">
+            <label class="adm-label" for="authPassword">Пароль</label>
+            <input class="adm-input" id="authPassword" type="password" autocomplete="current-password" required placeholder="Введи пароль">
+          </div>
+          <div class="admin-auth-error" id="authError" role="alert"></div>
+          <button class="adm-btn is-primary" id="authSubmitBtn" type="submit">Войти</button>
+        </form>
+
+        <p class="admin-auth-note" id="authNote"></p>
+      </div>
+    </section>
+
+    <!-- Main Editor Workspace -->
+    <section id="workspace" hidden>
+      <div class="admin-toolbar">
+        <div class="admin-heading-group">
+          <h1 class="admin-title">Редактор каталога</h1>
+          <div class="admin-stats-line">
+            <span><strong id="statArtists">0</strong> артистов</span>
+            <span aria-hidden="true">·</span>
+            <span><strong id="statReleases">0</strong> карточек</span>
+            <span aria-hidden="true">·</span>
+            <span><strong id="statTracks">0</strong> треков</span>
+            <span class="admin-dirty-flag" id="dirtyFlag" hidden>
+              <span aria-hidden="true">·</span>
+              <span>Есть несохранённые изменения</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="admin-toolbar-actions">
+          <button class="adm-btn" id="newArtistBtn" type="button">+ Артист</button>
+          <button class="adm-btn" id="newReleaseBtn" type="button">+ Карточка</button>
+          <button class="adm-btn" id="downloadJsonBtn" type="button" title="Скачать готовый music.json">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Скачать JSON
+          </button>
+          <button class="adm-btn is-primary" id="saveBtn" type="button" title="Сохранить (Ctrl+S)">Сохранить</button>
+          <button class="adm-icon-btn" id="logoutBtn" type="button" title="Выйти" aria-label="Выйти из редактора" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="admin-static-banner" id="staticBanner" hidden>
+        Сервер не поддерживает прямую запись файлов (статический хостинг). Все изменения можно сделать прямо здесь и выгрузить кнопкой <strong>«Скачать JSON»</strong>, затем заменить <code>public/data/music.json</code>.
+      </div>
+
+      <div class="admin-layout">
+        <aside class="admin-sidebar" aria-label="Список артистов и карточек">
+          <div class="admin-search-box">
+            <svg class="admin-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input class="admin-search-input" id="sidebarSearch" type="search" placeholder="Найти артиста, релиз или трек…" aria-label="Поиск по каталогу">
+            <button class="admin-search-clear" id="sidebarSearchClear" type="button" aria-label="Очистить поиск" hidden>×</button>
+          </div>
+          <div class="admin-tree" id="artistTree"></div>
+        </aside>
+
+        <section class="admin-editor" id="editorPanel" aria-live="polite"></section>
+      </div>
+    </section>
+  </main>
+
+  <input id="coverFileInput" type="file" accept="image/webp,image/jpeg,image/png,image/gif" hidden>
+
+  <!-- In-page modals -->
+  <div class="adm-modal-backdrop" id="modalBackdrop" hidden>
+    <div class="adm-modal-dialog" id="modalDialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="adm-modal-head">
+        <h2 class="adm-modal-title" id="modalTitle"></h2>
+        <button class="adm-icon-btn" id="modalCloseBtn" type="button" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <footer class="site-footer">WSFLP © 2026 — CATALOG EDITOR</footer>
+
+  <script src="/assets/theme.js?v=5" defer></script>
+  <script src="/assets/admin.js?v=2" defer></script>
+</body>
+</html>

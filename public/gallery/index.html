@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Котогалерея — WSFLP</title>
+  <meta name="description" content="Котогалерея WSFLP — самая важная часть музыкального архива.">
+  <meta property="og:title" content="Котогалерея — WSFLP">
+  <meta property="og:description" content="Самая важная часть музыкального архива.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f0f11'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' fill='%23e59a24' font-family='Arial,sans-serif' font-weight='700' font-size='34'%3EW%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("wsflp_theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="/" aria-label="WSFLP — на главную">WSFLP<span>.</span></a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Каталог</a>
+        <a class="nav-link active" href="/gallery/" aria-current="page">Котогалерея</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-action-btn" href="/telegram/">ТГК</a>
+        <a class="header-action-btn" href="/donate/">Донаты</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-section">
+      <a class="back-link" href="/">← В каталог</a>
+      <div class="hero-split is-artist-mode">
+        <div class="hero-left">
+          <div class="eyebrow">КОЛЛЕКЦИЯ ФОТО</div>
+          <h1 class="hero-title">Кото<span>галерея.</span></h1>
+          <div class="hero-stats">
+            <span>Самая важная часть музыкального архива 🐾</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span><strong id="photoCount">0</strong> фото</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Фотографии кота">
+      <div class="gallery-grid is-delayed-skeleton" id="galleryGrid" aria-live="polite">
+        <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div></div>
+        <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div></div>
+        <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div></div>
+        <div class="skeleton-card" aria-hidden="true"><div class="skeleton-box"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Просмотр фотографии" aria-hidden="true">
+    <div class="lightbox-topbar">
+      <span class="lightbox-counter" id="lightboxCounter">1 / 1</span>
+      <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Закрыть просмотр">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox-stage" id="lightboxStage">
+      <button class="lightbox-nav prev" id="lightboxPrev" type="button" aria-label="Предыдущее фото">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+
+      <img class="lightbox-image" id="lightboxImage" src="" alt="Фото кота" draggable="false">
+      <div class="lightbox-fallback" id="lightboxFallback" hidden>
+        <span class="cover-fallback-mark">CAT</span>
+        <span class="cover-fallback-label" id="lightboxFallbackLabel">Файл не найден</span>
+      </div>
+
+      <button class="lightbox-nav next" id="lightboxNext" type="button" aria-label="Следующее фото">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <footer class="site-footer">WSFLP © 2026 — CAT ARCHIVE</footer>
+
+  <script src="/assets/theme.js?v=5" defer></script>
+  <script src="/assets/gallery.js?v=5" defer></script>
+</body>
+</html>
