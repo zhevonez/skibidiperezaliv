@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "build": "node --check server.mjs",
-    "lint": "node --check server.mjs && node --check public/assets/theme.js && node --check public/assets/catalog.js && node --check public/assets/gallery.js && node --check public/assets/admin.js && node --check public/assets/copy.js"
+    "build": "node --check server.mjs && node --check server/store.mjs && node --check server/moderation.mjs",
+    "lint": "node --check server.mjs && node --check server/store.mjs && node --check server/moderation.mjs && node --check public/assets/theme.js && node --check public/assets/catalog.js && node --check public/assets/gallery.js && node --check public/assets/admin.js && node --check public/assets/copy.js && node --check public/assets/chat-core.js && node --check public/assets/chat-widget.js && node --check public/assets/chat-page.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
   }
 }

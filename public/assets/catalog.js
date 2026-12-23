@@ -27,6 +27,9 @@
     sortBy: "default",
     activeRelease: null,
     activeRandomTrack: null,
+    modalTab: "tracks",
+    commentCounts: {},
+    commentsLoadingKey: null,
     lastFocusedEl: null,
     loadError: false,
   };
@@ -70,6 +73,22 @@
     modalNavCounter: document.getElementById("modalNavCounter"),
     modalTracksHeading: document.getElementById("modalTracksHeading"),
     modalTrackList: document.getElementById("modalTrackList"),
+    modalTabTracks: document.getElementById("modalTabTracks"),
+    modalTabComments: document.getElementById("modalTabComments"),
+    modalCommentsCount: document.getElementById("modalCommentsCount"),
+    modalTracksPanel: document.getElementById("modalTracksPanel"),
+    modalCommentsPanel: document.getElementById("modalCommentsPanel"),
+    modalCommentsList: document.getElementById("modalCommentsList"),
+    modalCommentForm: document.getElementById("modalCommentForm"),
+    modalCommentAuthBar: document.getElementById("modalCommentAuthBar"),
+    modalCommentUserBar: document.getElementById("modalCommentUserBar"),
+    modalCommentUsername: document.getElementById("modalCommentUsername"),
+    modalCommentLoginBtn: document.getElementById("modalCommentLoginBtn"),
+    modalCommentAccountBtn: document.getElementById("modalCommentAccountBtn"),
+    modalCommentAuthor: document.getElementById("modalCommentAuthor"),
+    modalCommentText: document.getElementById("modalCommentText"),
+    modalCommentError: document.getElementById("modalCommentError"),
+    modalCommentSubmit: document.getElementById("modalCommentSubmit"),
     randomModal: document.getElementById("randomModal"),
     randomDialog: document.getElementById("randomDialog"),
     randomClose: document.getElementById("randomClose"),
@@ -829,6 +848,18 @@
         meta.append(favSep, favNote);
       }
 
+      const commentCount = Number(state.commentCounts[release.key] || 0);
+      if (commentCount > 0) {
+        const cSep = document.createElement("span");
+        cSep.className = "meta-sep release-comment-sep";
+        cSep.setAttribute("aria-hidden", "true");
+        cSep.textContent = "·";
+        const cNote = document.createElement("span");
+        cNote.className = "release-comment-note";
+        cNote.textContent = `💬 ${commentCount}`;
+        meta.append(cSep, cNote);
+      }
+
       body.append(title, meta);
 
       if (matchedSong && matchedSong.title) {
@@ -1024,6 +1055,208 @@
     return state.visibleReleaseList.length > 0 ? state.visibleReleaseList : state.releases;
   }
 
+  function chatCore() {
+    return window.WSFLPChatCore || null;
+  }
+
+  function updateReleaseCardCommentBadges() {
+    el.catalogOutput.querySelectorAll("[data-release-key]").forEach((card) => {
+      const key = card.dataset.releaseKey;
+      const count = Number(state.commentCounts[key] || 0);
+      let badge = card.querySelector(".release-comment-note");
+      if (count > 0) {
+        if (!badge) {
+          const meta = card.querySelector(".release-meta");
+          if (meta) {
+            const sep = document.createElement("span");
+            sep.className = "meta-sep release-comment-sep";
+            sep.setAttribute("aria-hidden", "true");
+            sep.textContent = "·";
+            badge = document.createElement("span");
+            badge.className = "release-comment-note";
+            meta.append(sep, badge);
+          }
+        }
+        if (badge) badge.textContent = `💬 ${count}`;
+      } else {
+        const sep = card.querySelector(".release-comment-sep");
+        if (sep) sep.remove();
+        if (badge) badge.remove();
+      }
+    });
+  }
+
+  async function loadCommentCounts() {
+    const core = chatCore();
+    if (!core) return;
+    try {
+      const res = await core.apiJson("/api/comments?counts=1");
+      if (res.ok && res.data && res.data.counts && typeof res.data.counts === "object") {
+        state.commentCounts = res.data.counts;
+        updateReleaseCardCommentBadges();
+        if (state.activeRelease && el.modalCommentsCount) {
+          el.modalCommentsCount.textContent = String(state.commentCounts[state.activeRelease.key] || 0);
+        }
+      }
+    } catch {
+      // non-blocking
+    }
+  }
+
+  function setModalTab(tab) {
+    const next = tab === "comments" ? "comments" : "tracks";
+    state.modalTab = next;
+    if (!el.modalTabTracks || !el.modalTabComments || !el.modalTracksPanel || !el.modalCommentsPanel) return;
+    const isComments = next === "comments";
+    el.modalTabTracks.classList.toggle("is-active", !isComments);
+    el.modalTabTracks.setAttribute("aria-selected", isComments ? "false" : "true");
+    el.modalTabComments.classList.toggle("is-active", isComments);
+    el.modalTabComments.setAttribute("aria-selected", isComments ? "true" : "false");
+    el.modalTracksPanel.hidden = isComments;
+    el.modalCommentsPanel.hidden = !isComments;
+  }
+
+  function syncCommentAuthUi(user) {
+    if (!el.modalCommentAuthBar || !el.modalCommentUserBar) return;
+    if (user && user.username) {
+      el.modalCommentAuthBar.hidden = true;
+      el.modalCommentUserBar.hidden = false;
+      if (el.modalCommentUsername) el.modalCommentUsername.textContent = user.username;
+    } else {
+      el.modalCommentAuthBar.hidden = false;
+      el.modalCommentUserBar.hidden = true;
+    }
+  }
+
+  function renderCommentsList(comments) {
+    if (!el.modalCommentsList) return;
+    const core = chatCore();
+    if (!Array.isArray(comments) || comments.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "comments-empty";
+      empty.textContent = "Пока нет комментариев. Напиши первый!";
+      el.modalCommentsList.replaceChildren(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    comments.forEach((c) => {
+      const card = document.createElement("article");
+      card.className = "comment-card";
+      card.dataset.commentId = String(c.id || "");
+
+      const head = document.createElement("div");
+      head.className = "comment-card-head";
+
+      const authorWrap = document.createElement("div");
+      authorWrap.className = "comment-author-wrap";
+      const author = document.createElement("span");
+      author.className = "comment-author";
+      author.textContent = String(c.author || "Гость");
+      if (c.color) author.style.color = String(c.color);
+      authorWrap.appendChild(author);
+
+      if (c.verified) {
+        const badge = document.createElement("span");
+        badge.className = "comment-badge";
+        badge.textContent = "✓";
+        badge.title = "Зарегистрированный пользователь";
+        authorWrap.appendChild(badge);
+      }
+
+      const metaRight = document.createElement("div");
+      metaRight.className = "comment-meta-right";
+      const time = document.createElement("span");
+      time.className = "comment-time";
+      time.textContent = core ? core.formatRelativeTime(c.createdAt) : "";
+      metaRight.appendChild(time);
+
+      if (c.canDelete) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "comment-del-btn";
+        delBtn.textContent = "Удалить";
+        delBtn.addEventListener("click", async () => {
+          if (!core || !state.activeRelease) return;
+          delBtn.disabled = true;
+          try {
+            const res = await core.apiJson(`/api/comments/${encodeURIComponent(c.id)}`, { method: "DELETE" });
+            if (res.ok) {
+              card.remove();
+              const releaseKey = state.activeRelease.key;
+              const nextCount = Math.max(0, Number(state.commentCounts[releaseKey] || 1) - 1);
+              if (nextCount > 0) state.commentCounts[releaseKey] = nextCount;
+              else delete state.commentCounts[releaseKey];
+              if (el.modalCommentsCount) el.modalCommentsCount.textContent = String(nextCount);
+              updateReleaseCardCommentBadges();
+              if (!el.modalCommentsList.querySelector(".comment-card")) {
+                renderCommentsList([]);
+              }
+              showToast("Комментарий удалён");
+            } else {
+              delBtn.disabled = false;
+              showToast(res.data?.error || "Не удалось удалить комментарий");
+            }
+          } catch {
+            delBtn.disabled = false;
+            showToast("Ошибка соединения");
+          }
+        });
+        metaRight.appendChild(delBtn);
+      }
+
+      head.append(authorWrap, metaRight);
+
+      const body = document.createElement("div");
+      body.className = "comment-text";
+      body.textContent = String(c.text || "");
+
+      card.append(head, body);
+      frag.appendChild(card);
+    });
+
+    el.modalCommentsList.replaceChildren(frag);
+  }
+
+  async function loadCommentsForRelease(releaseKey) {
+    if (!el.modalCommentsList) return;
+    const core = chatCore();
+    if (!core) return;
+    state.commentsLoadingKey = releaseKey;
+    if (el.modalCommentsCount) {
+      el.modalCommentsCount.textContent = String(state.commentCounts[releaseKey] || 0);
+    }
+    if (el.modalCommentError) el.modalCommentError.textContent = "";
+
+    const loading = document.createElement("div");
+    loading.className = "comments-empty";
+    loading.textContent = "Загружаю комментарии…";
+    el.modalCommentsList.replaceChildren(loading);
+
+    try {
+      const res = await core.apiJson(`/api/comments?releaseKey=${encodeURIComponent(releaseKey)}`);
+      if (state.commentsLoadingKey !== releaseKey) return;
+      if (!res.ok) {
+        const errBox = document.createElement("div");
+        errBox.className = "comments-empty";
+        errBox.textContent = res.data?.error || "Не удалось загрузить комментарии.";
+        el.modalCommentsList.replaceChildren(errBox);
+        return;
+      }
+      const list = Array.isArray(res.data.comments) ? res.data.comments : [];
+      state.commentCounts[releaseKey] = list.length;
+      if (el.modalCommentsCount) el.modalCommentsCount.textContent = String(list.length);
+      updateReleaseCardCommentBadges();
+      renderCommentsList(list);
+    } catch {
+      if (state.commentsLoadingKey !== releaseKey) return;
+      const errBox = document.createElement("div");
+      errBox.className = "comments-empty";
+      errBox.textContent = "Ошибка соединения при загрузке комментариев.";
+      el.modalCommentsList.replaceChildren(errBox);
+    }
+  }
+
   function populateReleaseModal(release) {
     state.activeRelease = release;
 
@@ -1102,6 +1335,9 @@
 
     el.modalTrackList.replaceChildren(frag);
     el.modalTrackList.scrollTop = 0;
+
+    setModalTab(state.modalTab);
+    loadCommentsForRelease(release.key);
   }
 
   function stepReleaseModal(delta) {
@@ -1328,6 +1564,7 @@
       syncSortOptions();
       updateTabCounts();
       renderCurrentView();
+      loadCommentCounts();
     } catch {
       state.loadError = true;
       const isFile = window.location.protocol === "file:";
@@ -1412,6 +1649,110 @@
       renderCurrentView();
     });
 
+    if (el.modalTabTracks) {
+      el.modalTabTracks.addEventListener("click", () => setModalTab("tracks"));
+    }
+    if (el.modalTabComments) {
+      el.modalTabComments.addEventListener("click", () => {
+        setModalTab("comments");
+        if (state.activeRelease) loadCommentsForRelease(state.activeRelease.key);
+      });
+    }
+    if (el.modalCommentLoginBtn) {
+      el.modalCommentLoginBtn.addEventListener("click", () => {
+        const core = chatCore();
+        if (core) core.openAuthModal("register");
+      });
+    }
+    if (el.modalCommentAccountBtn) {
+      el.modalCommentAccountBtn.addEventListener("click", () => {
+        if (window.WSFLPChatWidget && typeof window.WSFLPChatWidget.open === "function") {
+          window.WSFLPChatWidget.open();
+        } else {
+          window.location.href = "/chat/";
+        }
+      });
+    }
+    if (el.modalCommentText) {
+      el.modalCommentText.addEventListener("input", () => {
+        const core = chatCore();
+        if (!el.modalCommentError) return;
+        if (core && core.looksLikeLink(el.modalCommentText.value)) {
+          el.modalCommentError.textContent = "Ссылки в комментариях запрещены.";
+        } else {
+          el.modalCommentError.textContent = "";
+        }
+      });
+    }
+    if (el.modalCommentForm) {
+      el.modalCommentForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const core = chatCore();
+        if (!core || !state.activeRelease || !el.modalCommentText) return;
+        const user = core.getState().user;
+        const text = el.modalCommentText.value.trim();
+        const author = el.modalCommentAuthor ? el.modalCommentAuthor.value.trim() : "";
+
+        el.modalCommentError.textContent = "";
+        if (!user && author.length < 2) {
+          el.modalCommentError.textContent = "Укажи имя (минимум 2 символа) или войди в аккаунт.";
+          return;
+        }
+        if (text.length < 2) {
+          el.modalCommentError.textContent = "Напиши комментарий (минимум 2 символа).";
+          return;
+        }
+        if (core.looksLikeLink(text) || (!user && core.looksLikeLink(author))) {
+          el.modalCommentError.textContent = "Ссылки в комментариях запрещены.";
+          return;
+        }
+
+        el.modalCommentSubmit.disabled = true;
+        try {
+          const res = await core.apiJson("/api/comments", {
+            method: "POST",
+            body: JSON.stringify({
+              releaseKey: state.activeRelease.key,
+              author: user ? undefined : author,
+              text,
+            }),
+          });
+          if (!res.ok) {
+            el.modalCommentError.textContent = res.data?.error || "Не удалось отправить комментарий.";
+            return;
+          }
+          el.modalCommentText.value = "";
+          if (!user && author) {
+            try { localStorage.setItem("wsflp_guest_name", author); } catch {}
+          }
+          await loadCommentsForRelease(state.activeRelease.key);
+          showToast("Комментарий добавлен");
+        } catch {
+          el.modalCommentError.textContent = "Ошибка соединения с сервером.";
+        } finally {
+          el.modalCommentSubmit.disabled = false;
+        }
+      });
+    }
+
+    if (el.modalCommentAuthor) {
+      try {
+        const savedName = localStorage.getItem("wsflp_guest_name");
+        if (savedName) el.modalCommentAuthor.value = savedName;
+      } catch {}
+    }
+
+    const coreRef = chatCore();
+    if (coreRef) {
+      coreRef.onAuthChange(({ user }) => {
+        syncCommentAuthUi(user);
+        if (state.activeRelease && state.modalTab === "comments") {
+          loadCommentsForRelease(state.activeRelease.key);
+        }
+      });
+      coreRef.fetchMe();
+    }
+
     el.modalClose.addEventListener("click", () => closeReleaseModal(true));
     el.releaseModal.addEventListener("click", (event) => {
       if (event.target === el.releaseModal) closeReleaseModal(true);
@@ -1423,10 +1764,14 @@
     });
 
     document.addEventListener("keydown", (event) => {
+      const inEditable =
+        document.activeElement?.tagName === "INPUT" ||
+        document.activeElement?.tagName === "TEXTAREA" ||
+        document.activeElement?.isContentEditable;
       if (state.activeRelease) {
         if (event.key === "Escape") closeReleaseModal(true);
-        else if (event.key === "ArrowLeft") stepReleaseModal(-1);
-        else if (event.key === "ArrowRight") stepReleaseModal(1);
+        else if (!inEditable && event.key === "ArrowLeft") stepReleaseModal(-1);
+        else if (!inEditable && event.key === "ArrowRight") stepReleaseModal(1);
         else trapFocus(event, el.releaseModal);
         return;
       }

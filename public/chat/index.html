@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Чат — WSFLP</title>
+  <meta name="description" content="Общий чат WSFLP с историей сообщений, комнатами и шифрованием.">
+  <meta property="og:title" content="Чат — WSFLP">
+  <meta property="og:description" content="Общение слушателей WSFLP в реальном времени.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f0f11">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f0f11'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' fill='%23e59a24' font-family='Arial,sans-serif' font-weight='700' font-size='34'%3EW%3C/text%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("wsflp_theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css?v=7">
+  <link rel="stylesheet" href="/assets/chat-widget.css?v=1">
+  <link rel="stylesheet" href="/assets/chat-page.css?v=1">
+</head>
+<body class="chat-page-body">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="logo" href="/" aria-label="WSFLP — на главную">WSFLP<span>.</span></a>
+
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Каталог</a>
+        <a class="nav-link" href="/gallery/">Котогалерея</a>
+        <a class="nav-link active" href="/chat/" aria-current="page">Чат</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="header-action-btn" href="/telegram/">ТГК</a>
+        <a class="header-action-btn" href="/donate/">Донаты</a>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="chat-shell">
+    <aside class="chat-sidebar" aria-label="Комнаты и онлайн">
+      <div class="chat-side-block">
+        <div class="chat-side-label">КОМНАТЫ</div>
+        <div class="chat-room-list" id="chatRoomList"></div>
+      </div>
+
+      <div class="chat-side-block chat-online-block">
+        <div class="chat-side-label">
+          <span>ОНЛАЙН</span>
+          <span id="onlineTotalCount">0</span>
+        </div>
+        <div class="chat-online-list" id="chatOnlineList"></div>
+      </div>
+
+      <div class="chat-side-block chat-security-box">
+        <div class="chat-side-label">ЗАЩИТА</div>
+        <ul class="chat-security-list">
+          <li>История хранится в AES-256-GCM</li>
+          <li>#приватный — сквозное E2EE в браузере</li>
+          <li>Ссылки и запрещённые слова блокируются</li>
+        </ul>
+      </div>
+
+      <div class="chat-side-account" id="chatAccountBox"></div>
+    </aside>
+
+    <section class="chat-main" aria-label="Окно чата">
+      <div class="chat-main-head">
+        <div class="chat-main-title-wrap">
+          <div class="chat-main-title-row">
+            <h1 class="chat-main-title" id="activeRoomTitle">#общий</h1>
+            <span class="chat-enc-tag" id="activeRoomEnc">AES-256-GCM</span>
+          </div>
+          <p class="chat-main-desc" id="activeRoomDesc">Общение обо всём, музыка и новости архива.</p>
+        </div>
+        <div class="chat-conn-pill" id="chatConnStatus">
+          <span class="chat-status-dot" id="chatConnDot"></span>
+          <span id="chatConnLabel">Подключение…</span>
+        </div>
+      </div>
+
+      <div class="chat-e2ee-bar chat-page-e2ee" id="pageE2eeBar" hidden>
+        <span>🔒 Ключ комнаты (не отправляется на сервер):</span>
+        <input type="password" id="pageE2eeInput" placeholder="Придумай или введи общий пароль…">
+        <button type="button" id="pageE2eeApply">Применить</button>
+      </div>
+
+      <div class="chat-messages chat-page-messages" id="chatMessages" aria-live="polite">
+        <div class="chat-empty-msg">Загружаю историю…</div>
+      </div>
+
+      <div class="chat-typing" id="chatTyping"></div>
+
+      <div class="chat-composer chat-page-composer">
+        <div class="chat-reply-banner" id="pageReplyBanner" hidden>
+          <span id="pageReplyText"></span>
+          <button type="button" class="chat-msg-action" id="pageReplyCancel" aria-label="Отменить ответ">×</button>
+        </div>
+
+        <div class="chat-inline-error" id="pageChatError" role="alert"></div>
+
+        <div class="chat-input-row">
+          <textarea
+            id="pageChatInput"
+            placeholder="Напиши сообщение (Enter — отправить, Shift+Enter — новая строка)…"
+            maxlength="500"
+            rows="1"
+          ></textarea>
+          <button class="chat-send-btn" id="pageChatSend" type="button" aria-label="Отправить сообщение">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="22" y1="2" x2="11" y2="13"></line>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+            </svg>
+          </button>
+        </div>
+
+        <div class="chat-composer-meta">
+          <span id="pageComposerHint">Ссылки и домены запрещены.</span>
+          <span id="pageCharCounter">0 / 500</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/assets/theme.js?v=5" defer></script>
+  <script src="/assets/chat-core.js?v=1" defer></script>
+  <script src="/assets/chat-page.js?v=1" defer></script>
+</body>
+</html>

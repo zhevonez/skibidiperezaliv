@@ -14,6 +14,10 @@
     uploading: false,
     showCardOverrides: false,
     coversList: null,
+    catalogWritable: true,
+    catalogError: "",
+    coversWritable: true,
+    coversError: "",
   };
 
   const el = {
@@ -32,6 +36,7 @@
     dirtyFlag: document.getElementById("dirtyFlag"),
     newArtistBtn: document.getElementById("newArtistBtn"),
     newReleaseBtn: document.getElementById("newReleaseBtn"),
+    moderationBtn: document.getElementById("moderationBtn"),
     downloadJsonBtn: document.getElementById("downloadJsonBtn"),
     saveBtn: document.getElementById("saveBtn"),
     logoutBtn: document.getElementById("logoutBtn"),
@@ -204,11 +209,42 @@
     window.setTimeout(() => el.authPassword.focus(), 40);
   }
 
+  function updateDiagnosticBanner() {
+    if (state.mode === "static") {
+      el.staticBanner.textContent = "";
+      const prefix = document.createTextNode(
+        "Сервер не поддерживает прямую запись файлов (статический хостинг). Все изменения можно сделать здесь и выгрузить кнопкой «Скачать JSON», затем заменить "
+      );
+      const code = document.createElement("code");
+      code.textContent = "public/data/music.json";
+      el.staticBanner.append(prefix, code, document.createTextNode("."));
+      el.staticBanner.hidden = false;
+      return;
+    }
+
+    if (state.catalogWritable === false) {
+      el.staticBanner.textContent = "";
+      const strong = document.createElement("strong");
+      strong.textContent = "Проблема с записью music.json: ";
+      el.staticBanner.append(
+        strong,
+        document.createTextNode(state.catalogError || "нет прав на запись в public/data/music.json.")
+      );
+      el.staticBanner.hidden = false;
+      return;
+    }
+
+    el.staticBanner.hidden = true;
+  }
+
   async function enterWorkspace() {
     el.authGate.hidden = true;
     el.workspace.hidden = false;
-    el.staticBanner.hidden = state.mode !== "static";
+    updateDiagnosticBanner();
     el.saveBtn.hidden = state.mode === "static";
+    if (el.moderationBtn) {
+      el.moderationBtn.hidden = state.mode === "static" || !state.token;
+    }
     el.logoutBtn.hidden = state.mode === "static" || !state.token;
     await loadCatalog();
   }
@@ -223,6 +259,10 @@
       }
       const data = await res.json();
       state.mode = "login";
+      state.catalogWritable = data.catalogWritable !== false;
+      state.catalogError = data.catalogError || "";
+      state.coversWritable = data.coversWritable !== false;
+      state.coversError = data.coversError || "";
       if (data.authenticated) {
         await enterWorkspace();
       } else {
@@ -1589,6 +1629,148 @@
     }
   }
 
+  async function openModerationModal() {
+    const wrap = document.createElement("div");
+    wrap.style.display = "flex";
+    wrap.style.flexDirection = "column";
+    wrap.style.gap = "14px";
+
+    const loading = document.createElement("p");
+    loading.className = "adm-modal-text";
+    loading.textContent = "Загружаю настройки модерации…";
+    wrap.appendChild(loading);
+    openModal("Модерация чата и комментариев", wrap, true);
+
+    try {
+      const res = await apiFetch("/api/admin/moderation");
+      if (res.status === 401) {
+        closeModal();
+        state.token = null;
+        renderAuthGate();
+        showToast("Сессия истекла — войди снова");
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        wrap.replaceChildren();
+        const err = document.createElement("p");
+        err.className = "adm-modal-text";
+        err.textContent = data.error || "Не удалось загрузить настройки.";
+        wrap.appendChild(err);
+        return;
+      }
+
+      wrap.replaceChildren();
+
+      const stats = data.stats || {};
+      const statsLine = document.createElement("p");
+      statsLine.className = "adm-modal-text";
+      statsLine.textContent = `Пользователей: ${stats.users || 0} · Комментариев: ${stats.comments || 0} · Сообщений в чате: ${stats.chatMessages || 0}`;
+      wrap.appendChild(statsLine);
+
+      if (stats.keyPersistent === false) {
+        const keyWarn = document.createElement("p");
+        keyWarn.className = "adm-modal-text";
+        keyWarn.style.color = "var(--accent)";
+        keyWarn.textContent =
+          "Внимание: переменная CHAT_ENCRYPTION_KEY не задана — сейчас используется временный ключ в памяти. Задай постоянный ключ на сервере Debian, чтобы старая история чата читалась после перезапуска.";
+        wrap.appendChild(keyWarn);
+      }
+
+      const linkRow = document.createElement("label");
+      linkRow.style.display = "flex";
+      linkRow.style.alignItems = "center";
+      linkRow.style.gap = "8px";
+      linkRow.style.cursor = "pointer";
+      const linkCb = document.createElement("input");
+      linkCb.type = "checkbox";
+      linkCb.checked = data.blockLinks !== false;
+      const linkLbl = document.createElement("span");
+      linkLbl.textContent = "Блокировать ссылки, домены и приглашения в чате и комментариях";
+      linkRow.append(linkCb, linkLbl);
+      wrap.appendChild(linkRow);
+
+      const wordsField = document.createElement("div");
+      wordsField.className = "adm-field";
+      const wordsLabel = document.createElement("label");
+      wordsLabel.className = "adm-label";
+      wordsLabel.textContent = "Запрещённые слова (по одному на строку)";
+      const wordsArea = document.createElement("textarea");
+      wordsArea.className = "adm-input";
+      wordsArea.rows = 6;
+      wordsArea.style.height = "auto";
+      wordsArea.style.padding = "10px";
+      wordsArea.value = Array.isArray(data.bannedWords) ? data.bannedWords.join("\n") : "";
+      wordsField.append(wordsLabel, wordsArea);
+      wrap.appendChild(wordsField);
+
+      const ipsField = document.createElement("div");
+      ipsField.className = "adm-field";
+      const ipsLabel = document.createElement("label");
+      ipsLabel.className = "adm-label";
+      ipsLabel.textContent = "Заблокированные IP или IP-хеши (по одному на строку)";
+      const ipsArea = document.createElement("textarea");
+      ipsArea.className = "adm-input";
+      ipsArea.rows = 4;
+      ipsArea.style.height = "auto";
+      ipsArea.style.padding = "10px";
+      ipsArea.value = Array.isArray(data.bannedIps) ? data.bannedIps.join("\n") : "";
+      ipsField.append(ipsLabel, ipsArea);
+      wrap.appendChild(ipsField);
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.justifyContent = "flex-end";
+      actions.style.gap = "8px";
+
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "adm-btn";
+      cancelBtn.textContent = "Закрыть";
+      cancelBtn.addEventListener("click", closeModal);
+
+      const saveModBtn = document.createElement("button");
+      saveModBtn.type = "button";
+      saveModBtn.className = "adm-btn is-primary";
+      saveModBtn.textContent = "Сохранить фильтр";
+      saveModBtn.addEventListener("click", async () => {
+        saveModBtn.disabled = true;
+        try {
+          const payload = {
+            blockLinks: linkCb.checked,
+            bannedWords: wordsArea.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+            bannedIps: ipsArea.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+          };
+          const putRes = await apiFetch("/api/admin/moderation", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const putData = await putRes.json().catch(() => ({}));
+          if (!putRes.ok) {
+            showToast(putData.error || "Ошибка сохранения модерации");
+            return;
+          }
+          closeModal();
+          showToast("Настройки модерации сохранены");
+        } catch {
+          showToast("Не удалось связаться с сервером");
+        } finally {
+          saveModBtn.disabled = false;
+        }
+      });
+
+      actions.append(cancelBtn, saveModBtn);
+      wrap.appendChild(actions);
+    } catch {
+      wrap.replaceChildren();
+      const err = document.createElement("p");
+      err.className = "adm-modal-text";
+      err.textContent = "Ошибка соединения с сервером.";
+      wrap.appendChild(err);
+    }
+  }
+
   /* ---------- Events ---------- */
   el.coverFileInput.addEventListener("change", () => {
     const file = el.coverFileInput.files?.[0];
@@ -1597,6 +1779,7 @@
 
   el.newArtistBtn.addEventListener("click", openNewArtistModal);
   el.newReleaseBtn.addEventListener("click", () => createRelease(state.selectedArtistIdx));
+  if (el.moderationBtn) el.moderationBtn.addEventListener("click", openModerationModal);
   el.downloadJsonBtn.addEventListener("click", downloadCatalogJson);
   el.saveBtn.addEventListener("click", saveCatalog);
 

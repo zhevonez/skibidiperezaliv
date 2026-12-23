@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/styles.css?v=7">
+  <link rel="stylesheet" href="/assets/chat-widget.css?v=1">
 </head>
 <body>
   <header class="site-header">
@@ -34,6 +35,7 @@
       <nav class="site-nav" aria-label="Основная навигация">
         <a class="nav-link active" href="/" aria-current="page">Каталог</a>
         <a class="nav-link" href="/gallery/">Котогалерея</a>
+        <a class="nav-link" href="/chat/">Чат</a>
       </nav>
 
       <div class="header-actions">
@@ -236,8 +238,56 @@
       </div>
 
       <div class="modal-content">
-        <div class="modal-tracks-heading" id="modalTracksHeading">ТРЕКЛИСТ</div>
-        <div class="modal-track-list" id="modalTrackList"></div>
+        <div class="modal-content-tabs" role="tablist" aria-label="Разделы карточки">
+          <button class="modal-content-tab is-active" type="button" role="tab" id="modalTabTracks" data-modal-tab="tracks" aria-selected="true">
+            <span>Треклист</span>
+          </button>
+          <button class="modal-content-tab" type="button" role="tab" id="modalTabComments" data-modal-tab="comments" aria-selected="false">
+            <span>Комментарии</span>
+            <span class="tab-count" id="modalCommentsCount">0</span>
+          </button>
+        </div>
+
+        <div id="modalTracksPanel" class="modal-tracks-panel" role="tabpanel" aria-labelledby="modalTabTracks">
+          <div class="modal-tracks-heading" id="modalTracksHeading">ТРЕКЛИСТ</div>
+          <div class="modal-track-list" id="modalTrackList"></div>
+        </div>
+
+        <div id="modalCommentsPanel" class="modal-comments-panel" role="tabpanel" aria-labelledby="modalTabComments" hidden>
+          <div class="comments-list" id="modalCommentsList" aria-live="polite"></div>
+
+          <form class="comment-form" id="modalCommentForm" novalidate>
+            <div class="comment-form-top" id="modalCommentAuthBar">
+              <input
+                class="comment-guest-input"
+                id="modalCommentAuthor"
+                type="text"
+                maxlength="24"
+                placeholder="Твоё имя (гость)"
+                aria-label="Имя автора комментария"
+                autocomplete="nickname"
+              >
+              <button class="text-action-btn" id="modalCommentLoginBtn" type="button">Войти / Регистрация</button>
+            </div>
+            <div class="comment-form-top" id="modalCommentUserBar" hidden>
+              <span class="comment-user-chip">Вы пишете как <strong id="modalCommentUsername"></strong></span>
+              <button class="text-action-btn" id="modalCommentAccountBtn" type="button">Открыть чат</button>
+            </div>
+            <textarea
+              class="comment-textarea"
+              id="modalCommentText"
+              maxlength="400"
+              placeholder="Оставь комментарий к релизу (без ссылок)..."
+              aria-label="Текст комментария"
+              required
+            ></textarea>
+            <div class="comment-error" id="modalCommentError" role="alert"></div>
+            <div class="comment-form-foot">
+              <span class="comment-hint">Без ссылок и запрещённых слов · защита по IP</span>
+              <button class="comment-submit-btn" id="modalCommentSubmit" type="submit">Отправить</button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </div>
@@ -296,6 +346,8 @@
   <footer class="site-footer">WSFLP © 2026 — MUSIC ARCHIVE</footer>
 
   <script src="/assets/theme.js?v=5" defer></script>
-  <script src="/assets/catalog.js?v=5" defer></script>
+  <script src="/assets/chat-core.js?v=1" defer></script>
+  <script src="/assets/chat-widget.js?v=1" defer></script>
+  <script src="/assets/catalog.js?v=6" defer></script>
 </body>
 </html>
