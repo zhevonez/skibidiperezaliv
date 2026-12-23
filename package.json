@@ -1,0 +1,11 @@
+{
+  "name": "wsflp-music-archive",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs && node --check public/assets/theme.js && node --check public/assets/catalog.js && node --check public/assets/gallery.js && node --check public/assets/admin.js && node --check public/assets/copy.js"
+  }
+}
